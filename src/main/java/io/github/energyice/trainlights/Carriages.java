@@ -9,7 +9,6 @@ import net.minecraft.world.level.BlockAndTintGetter;
 import net.minecraft.world.level.block.SoundType;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraftforge.common.Tags;
-import net.minecraftforge.fml.loading.FMLLoader;
 import org.slf4j.Logger;
 
 import java.util.ArrayList;
@@ -36,13 +35,22 @@ public final class Carriages {
                 //A modded shape that needs the real world
                 covers = !state.isAir();
             }
-            int emission = state.getLightEmission(level, pos);
+            int emission = emission(level, state, pos);
             if (emission > 0) lamps++;
             cells.add(new LightMap.Cell(pos.getX(), pos.getY(), pos.getZ(), covers, isOpaque(level, state, pos), Math.min(15, emission)));
         }
-        if (!FMLLoader.isProduction()) LOGGER.info("Carriage of {} blocks, {} lamps", cells.size(), lamps);
-        LOGGER.debug("Carriage of {} blocks, {} lamps", cells.size(), lamps);
-        return new LightMap(cells);
+        LightMap map = new LightMap(cells);
+        LOGGER.debug("Carriage of {} blocks, {} lamps, {} cells inside", cells.size(), lamps, map.insideCells());
+        return map;
+    }
+
+    static int emission(BlockAndTintGetter level, BlockState state, BlockPos pos) {
+        try {
+            return state.getLightEmission(level, pos);
+        } catch (RuntimeException e) {
+            //A modded block that needs the real world
+            return state.getLightEmission();
+        }
     }
 
     static boolean isWindow(BlockState state) {

@@ -102,6 +102,12 @@ public final class LightMap {
         return contains(x, y, z) && inside[index(x, y, z)];
     }
 
+    public int insideCells() {
+        int count = 0;
+        for (boolean cell : inside) if (cell) count++;
+        return count;
+    }
+
     //Block light in a cell: the inside's, or a lamp's own outside
     public int light(int x, int y, int z) {
         return contains(x, y, z) ? light[index(x, y, z)] : 0;

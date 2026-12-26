@@ -32,6 +32,6 @@ side = "CLIENT"
 [[dependencies.trainlights]]
 modId = "create"
 mandatory = true
-versionRange = "[6.0.0,6.1.0)"
+versionRange = "[6.0.8,6.1.0)"
 ordering = "AFTER"
 side = "CLIENT"
