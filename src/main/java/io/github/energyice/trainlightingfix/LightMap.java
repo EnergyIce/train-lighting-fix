@@ -1,4 +1,4 @@
-package io.github.energyice.trainlights;
+package io.github.energyice.trainlightingfix;
 
 import java.util.ArrayDeque;
 import java.util.HashMap;

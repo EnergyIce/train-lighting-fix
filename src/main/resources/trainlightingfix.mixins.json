@@ -1,8 +1,8 @@
 {
   "required": true,
-  "package": "io.github.energyice.trainlights.mixin",
+  "package": "io.github.energyice.trainlightingfix.mixin",
   "compatibilityLevel": "JAVA_17",
-  "refmap": "trainlights.refmap.json",
+  "refmap": "trainlightingfix.refmap.json",
   "client": [
     "ClientContraptionMixin",
     "ModelBlockRendererMixin",

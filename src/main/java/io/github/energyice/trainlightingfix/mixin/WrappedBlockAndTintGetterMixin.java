@@ -1,8 +1,8 @@
-package io.github.energyice.trainlights.mixin;
+package io.github.energyice.trainlightingfix.mixin;
 
 import com.simibubi.create.foundation.utility.worldWrappers.WrappedBlockAndTintGetter;
-import io.github.energyice.trainlights.LightMap;
-import io.github.energyice.trainlights.LitView;
+import io.github.energyice.trainlightingfix.LightMap;
+import io.github.energyice.trainlightingfix.LitView;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.level.BlockAndTintGetter;
 import net.minecraft.world.level.LightLayer;

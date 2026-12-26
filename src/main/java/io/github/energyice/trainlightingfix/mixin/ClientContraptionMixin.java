@@ -1,11 +1,11 @@
-package io.github.energyice.trainlights.mixin;
+package io.github.energyice.trainlightingfix.mixin;
 
 import com.simibubi.create.content.contraptions.Contraption;
 import com.simibubi.create.content.contraptions.render.ClientContraption;
 import com.simibubi.create.content.trains.entity.CarriageContraption;
 import com.simibubi.create.foundation.virtualWorld.VirtualRenderWorld;
-import io.github.energyice.trainlights.Carriages;
-import io.github.energyice.trainlights.TrainWorld;
+import io.github.energyice.trainlightingfix.Carriages;
+import io.github.energyice.trainlightingfix.TrainWorld;
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
@@ -25,21 +25,21 @@ public abstract class ClientContraptionMixin {
     private VirtualRenderWorld renderLevel;
 
     @Inject(method = "<init>", at = @At("TAIL"))
-    private void trainlights$attach(Contraption contraption, CallbackInfo ci) {
-        trainlights$light();
+    private void trainlightingfix$attach(Contraption contraption, CallbackInfo ci) {
+        trainlightingfix$light();
     }
 
     @Inject(method = "invalidateStructure", at = @At("HEAD"))
-    private void trainlights$rebuild(CallbackInfo ci) {
-        trainlights$light();
+    private void trainlightingfix$rebuild(CallbackInfo ci) {
+        trainlightingfix$light();
     }
 
     @Unique
-    private void trainlights$light() {
+    private void trainlightingfix$light() {
         //invalidateStructure can run while the constructor is still filling the world
         if (renderLevel == null || !(contraption instanceof CarriageContraption)) return;
         VirtualRenderWorld world = renderLevel;
         Contraption carriage = contraption;
-        ((TrainWorld) world).trainlights$light(() -> Carriages.lightMap(world, carriage.getBlocks().keySet()));
+        ((TrainWorld) world).trainlightingfix$light(() -> Carriages.lightMap(world, carriage.getBlocks().keySet()));
     }
 }

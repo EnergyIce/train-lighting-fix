@@ -1,4 +1,4 @@
-package io.github.energyice.trainlights;
+package io.github.energyice.trainlightingfix;
 
 import com.mojang.logging.LogUtils;
 import net.minecraft.core.BlockPos;
@@ -15,13 +15,13 @@ import java.util.function.BiFunction;
 
 //Loaded trains are handled by the mixins. Distant Trains, if installed, is told how to light its carriages, by
 // reflection: neither mod needs the other.
-@Mod("trainlights")
-public class TrainLights {
+@Mod("trainlightingfix")
+public class TrainLightingFix {
     private static final Logger LOGGER = LogUtils.getLogger();
 
-    public TrainLights() {
+    public TrainLightingFix() {
         IEventBus bus = FMLJavaModLoadingContext.get().getModEventBus();
-        bus.addListener((FMLClientSetupEvent event) -> event.enqueueWork(TrainLights::lightDistantTrains));
+        bus.addListener((FMLClientSetupEvent event) -> event.enqueueWork(TrainLightingFix::lightDistantTrains));
     }
 
     private static void lightDistantTrains() {
@@ -31,7 +31,7 @@ public class TrainLights {
         try {
             Class.forName("io.github.energyice.distanttrains.CarriageLighting").getField("provider").set(null, provider);
         } catch (ReflectiveOperationException e) {
-            LOGGER.warn("This Distant Trains version can't be lit, only loaded trains are");
+            LOGGER.warn("This Create: Distant Trains version can't be lit, only loaded trains are");
         }
     }
 }

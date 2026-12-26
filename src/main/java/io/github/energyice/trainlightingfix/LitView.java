@@ -1,4 +1,4 @@
-package io.github.energyice.trainlights;
+package io.github.energyice.trainlightingfix;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;

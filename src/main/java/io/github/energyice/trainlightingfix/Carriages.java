@@ -1,4 +1,4 @@
-package io.github.energyice.trainlights;
+package io.github.energyice.trainlightingfix;
 
 import com.mojang.logging.LogUtils;
 import net.minecraft.core.BlockPos;
@@ -19,7 +19,7 @@ public final class Carriages {
     private static final Logger LOGGER = LogUtils.getLogger();
     //For blocks that are windows but don't look like glass to the checks below
     private static final TagKey<net.minecraft.world.level.block.Block> WINDOWS =
-            BlockTags.create(new ResourceLocation("trainlights", "windows"));
+            BlockTags.create(new ResourceLocation("trainlightingfix", "windows"));
 
     private Carriages() {}
 

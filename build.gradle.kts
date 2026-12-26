@@ -5,7 +5,7 @@ plugins {
 
 group = "io.github.energyice"
 version = property("mod_version") as String
-base.archivesName = "train-lights-${property("minecraft_version")}-forge"
+base.archivesName = "train-lighting-fix-${property("minecraft_version")}-forge"
 
 java.toolchain.languageVersion = JavaLanguageVersion.of(17)
 
@@ -27,15 +27,15 @@ repositories {
 legacyForge {
     version = "${property("minecraft_version")}-${property("forge_version")}"
     mods {
-        register("trainlights") {
+        register("trainlightingfix") {
             sourceSet(sourceSets["main"])
         }
     }
 }
 
 mixin {
-    add(sourceSets["main"], "trainlights.refmap.json")
-    config("trainlights.mixins.json")
+    add(sourceSets["main"], "trainlightingfix.refmap.json")
+    config("trainlightingfix.mixins.json")
 }
 
 dependencies {
@@ -46,7 +46,7 @@ dependencies {
 }
 
 tasks.jar {
-    manifest.attributes("Implementation-Version" to project.version, "MixinConfigs" to "trainlights.mixins.json")
+    manifest.attributes("Implementation-Version" to project.version, "MixinConfigs" to "trainlightingfix.mixins.json")
 }
 
 //The light rules on a made up carriage, plain Java

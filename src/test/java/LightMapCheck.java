@@ -1,4 +1,4 @@
-import io.github.energyice.trainlights.LightMap;
+import io.github.energyice.trainlightingfix.LightMap;
 
 import java.util.ArrayList;
 import java.util.List;
