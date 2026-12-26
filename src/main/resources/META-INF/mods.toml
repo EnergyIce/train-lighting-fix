@@ -1,0 +1,37 @@
+modLoader = "javafml"
+loaderVersion = "[47,)"
+license = "MIT"
+
+[[mods]]
+modId = "trainlights"
+version = "${file.jarVersion}"
+displayName = "Train Lights"
+authors = "EnergyIce"
+# Client only, works on any server
+displayTest = "IGNORE_ALL_VERSION"
+description = '''
+Lamps inside a Create train light its inside and its windows, not its outer walls.
+Lamps outside are bright without lighting up the train.
+Also lights the carriages Distant Trains draws, if that is installed.
+'''
+
+[[dependencies.trainlights]]
+modId = "forge"
+mandatory = true
+versionRange = "[47,)"
+ordering = "NONE"
+side = "CLIENT"
+
+[[dependencies.trainlights]]
+modId = "minecraft"
+mandatory = true
+versionRange = "[1.20.1,1.20.2)"
+ordering = "NONE"
+side = "CLIENT"
+
+[[dependencies.trainlights]]
+modId = "create"
+mandatory = true
+versionRange = "[6.0.0,6.1.0)"
+ordering = "AFTER"
+side = "CLIENT"

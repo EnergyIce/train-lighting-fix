@@ -1,0 +1,40 @@
+import io.github.energyice.trainlights.LightMap;
+
+import java.util.ArrayList;
+import java.util.List;
+
+//A carriage 9 long (x), 5 wide (z), 5 high: a box with a window, a lamp inside, a lamp outside and one open end
+public class LightMapCheck {
+    public static void main(String[] args) {
+        List<LightMap.Cell> cells = new ArrayList<>();
+        for (int x = 0; x < 9; x++) for (int y = 0; y < 5; y++) for (int z = 0; z < 5; z++) {
+            boolean wall = y == 0 || y == 4 || z == 0 || z == 4 || x == 0;
+            if (!wall) continue;
+            boolean window = z == 0 && y == 2 && x == 4;
+            cells.add(new LightMap.Cell(x, y, z, true, !window, 0));
+        }
+        cells.add(new LightMap.Cell(4, 3, 2, true, false, 15));
+        cells.add(new LightMap.Cell(4, 2, 5, true, false, 14));
+        LightMap map = new LightMap(cells);
+
+        check(map.inside(4, 2, 2), "middle is inside");
+        check(map.inside(8, 2, 2), "open end is inside");
+        check(!map.inside(4, 2, -1), "beside the carriage is outside");
+        check(!map.inside(4, 2, 5), "outside lamp is outside");
+        check(map.light(4, 2, 2) == 14, "lamp lights the inside");
+        check(map.light(4, 2, -1) == 0, "nothing gets through the window");
+        //Outer wall, facing out
+        check(map.quad(3, 2, 0, 0, 0, -1, 200, 0, false, true) == 0, "outer wall dark");
+        //Same wall from inside
+        check(map.quad(3, 2, 0, 0, 0, 1, 200, 0, false, true) == 200, "inner wall lit");
+        check(map.quad(4, 2, 0, 0, 0, -1, 0, 0, true, false) > 0, "window lit from outside");
+        check(map.quad(4, 2, 5, 0, 0, -1, 0, 14, false, false) == 224, "outside lamp bright");
+        //The wall next to the outside lamp
+        check(map.quad(4, 2, 4, 0, 0, 1, 200, 0, false, true) == 0, "outside lamp lights no wall");
+        System.out.println("LightMap ok");
+    }
+
+    private static void check(boolean ok, String what) {
+        if (!ok) throw new AssertionError(what);
+    }
+}

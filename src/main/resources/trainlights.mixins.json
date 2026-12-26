@@ -1,0 +1,13 @@
+{
+  "required": true,
+  "package": "io.github.energyice.trainlights.mixin",
+  "compatibilityLevel": "JAVA_17",
+  "refmap": "trainlights.refmap.json",
+  "client": [
+    "ClientContraptionMixin",
+    "ModelBlockRendererMixin",
+    "VirtualRenderWorldMixin",
+    "WrappedBlockAndTintGetterMixin"
+  ],
+  "injectors": { "defaultRequire": 1 }
+}

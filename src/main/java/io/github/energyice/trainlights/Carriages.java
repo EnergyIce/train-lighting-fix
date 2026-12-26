@@ -1,0 +1,60 @@
+package io.github.energyice.trainlights;
+
+import com.mojang.logging.LogUtils;
+import net.minecraft.core.BlockPos;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.tags.BlockTags;
+import net.minecraft.tags.TagKey;
+import net.minecraft.world.level.BlockAndTintGetter;
+import net.minecraft.world.level.block.SoundType;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraftforge.common.Tags;
+import net.minecraftforge.fml.loading.FMLLoader;
+import org.slf4j.Logger;
+
+import java.util.ArrayList;
+import java.util.List;
+
+//A carriage's blocks as a LightMap
+public final class Carriages {
+    private static final Logger LOGGER = LogUtils.getLogger();
+    //For blocks that are windows but don't look like glass to the checks below
+    private static final TagKey<net.minecraft.world.level.block.Block> WINDOWS =
+            BlockTags.create(new ResourceLocation("trainlights", "windows"));
+
+    private Carriages() {}
+
+    public static LightMap lightMap(BlockAndTintGetter level, Iterable<BlockPos> positions) {
+        List<LightMap.Cell> cells = new ArrayList<>();
+        int lamps = 0;
+        for (BlockPos pos : positions) {
+            BlockState state = level.getBlockState(pos);
+            boolean covers;
+            try {
+                covers = !state.getCollisionShape(level, pos).isEmpty() || !state.getShape(level, pos).isEmpty();
+            } catch (RuntimeException e) {
+                //A modded shape that needs the real world
+                covers = !state.isAir();
+            }
+            int emission = state.getLightEmission(level, pos);
+            if (emission > 0) lamps++;
+            cells.add(new LightMap.Cell(pos.getX(), pos.getY(), pos.getZ(), covers, isOpaque(level, state, pos), Math.min(15, emission)));
+        }
+        if (!FMLLoader.isProduction()) LOGGER.info("Carriage of {} blocks, {} lamps", cells.size(), lamps);
+        LOGGER.debug("Carriage of {} blocks, {} lamps", cells.size(), lamps);
+        return new LightMap(cells);
+    }
+
+    static boolean isWindow(BlockState state) {
+        return state.is(Tags.Blocks.GLASS) || state.is(Tags.Blocks.GLASS_PANES) || state.is(WINDOWS)
+                || !state.canOcclude() && state.getSoundType() == SoundType.GLASS;
+    }
+
+    static boolean isOpaque(BlockAndTintGetter level, BlockState state, BlockPos pos) {
+        try {
+            return state.canOcclude() && state.isCollisionShapeFullBlock(level, pos);
+        } catch (RuntimeException e) {
+            return state.canOcclude();
+        }
+    }
+}
