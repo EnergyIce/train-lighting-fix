@@ -16,7 +16,7 @@ public final class LightMap {
 
     private final int[] min = new int[3], size = new int[3];
     private final boolean[] inside;
-    private final byte[] light;
+    private final byte[] light, emission;
 
     public LightMap(List<Cell> cells) {
         int[] max = {Integer.MIN_VALUE, Integer.MIN_VALUE, Integer.MIN_VALUE};
@@ -34,6 +34,7 @@ public final class LightMap {
         }
         inside = new boolean[size[0] * size[1] * size[2]];
         light = new byte[inside.length];
+        emission = new byte[inside.length];
 
         //A carriage is longer than it is wide, the sides are across the shorter axis
         int across = size[0] >= size[2] ? 2 : 0, along = 2 - across;
@@ -64,6 +65,7 @@ public final class LightMap {
         for (Cell cell : cells) {
             if (cell.emission <= 0) continue;
             light[index(cell.x, cell.y, cell.z)] = (byte) cell.emission;
+            emission[index(cell.x, cell.y, cell.z)] = (byte) cell.emission;
             queues[cell.emission].add(new int[]{cell.x, cell.y, cell.z});
         }
         for (int level = 15; level > 1; level--) {
@@ -113,6 +115,11 @@ public final class LightMap {
         return contains(x, y, z) ? light[index(x, y, z)] : 0;
     }
 
+    //The light the block in a cell gives off
+    public int emission(int x, int y, int z) {
+        return contains(x, y, z) ? emission[index(x, y, z)] : 0;
+    }
+
     //What a window shows: the brightest light inside next to it
     public int behind(int x, int y, int z) {
         int brightest = 0;
@@ -124,14 +131,10 @@ public final class LightMap {
         return brightest;
     }
 
-    //window: how bright this block glows as a window, 0 if it isn't one.
     //Block light (0-240) of a quad of the block at x, y, z facing dx, dy, dz. baked: what the game worked out.
-    public int quad(int x, int y, int z, int dx, int dy, int dz, int baked, int emission, float window, boolean opaque) {
-        if (emission > 0) return Math.max(baked, emission * 16);
-        if (window > 0) {
-            int behind = behind(x, y, z);
-            if (behind > 0) return Math.round(behind * 16 * window);
-        }
+    public int quad(int x, int y, int z, int dx, int dy, int dz, int baked, boolean opaque) {
+        int own = emission(x, y, z);
+        if (own > 0) return Math.max(baked, own * 16);
         if (inside(x + dx, y + dy, z + dz)) {
             //Full blocks keep the smooth shading, thin ones are lit from their own dark cell, so from the one they face
             return opaque ? baked : Math.max(baked, light(x + dx, y + dy, z + dz) * 16);

@@ -22,10 +22,10 @@ record LitLevel(BlockAndTintGetter level, LightMap map) implements BlockAndTintG
 
     @Override
     public int applyAsInt(BlockPos pos) {
-        BlockState state = level.getBlockState(pos);
-        int emission = Carriages.emission(level, state, pos);
-        if (emission > 0) return Math.min(15, emission);
-        return Carriages.isWindow(state) ? Math.round(map.behind(pos.getX(), pos.getY(), pos.getZ()) * Config.windows()) : 0;
+        int emission = map.emission(pos.getX(), pos.getY(), pos.getZ());
+        if (emission > 0) return emission;
+        //Too small to see through: a window shows the light behind it
+        return Carriages.isWindow(level.getBlockState(pos)) ? map.behind(pos.getX(), pos.getY(), pos.getZ()) : 0;
     }
 
     @Override

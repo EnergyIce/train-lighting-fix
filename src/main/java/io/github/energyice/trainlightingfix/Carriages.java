@@ -2,6 +2,10 @@ package io.github.energyice.trainlightingfix;
 
 import com.mojang.logging.LogUtils;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.NbtUtils;
+import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.tags.TagKey;
@@ -35,6 +39,7 @@ public final class Carriages {
         Map<String, Integer> lamps = new TreeMap<>();
         for (BlockPos pos : positions) {
             BlockState state = level.getBlockState(pos);
+            String name = String.valueOf(ForgeRegistries.BLOCKS.getKey(state.getBlock()));
             boolean covers;
             try {
                 covers = !state.getCollisionShape(level, pos).isEmpty() || !state.getShape(level, pos).isEmpty();
@@ -42,8 +47,7 @@ public final class Carriages {
                 //A modded shape that needs the real world
                 covers = !state.isAir();
             }
-            int emission = emission(level, state, pos);
-            String name = String.valueOf(ForgeRegistries.BLOCKS.getKey(state.getBlock()));
+            int emission = emission(level, state, pos, name);
             if (emission > 0 || LAMP.matcher(name).find()) lamps.merge(name + " at " + emission, 1, Integer::sum);
             cells.add(new LightMap.Cell(pos.getX(), pos.getY(), pos.getZ(), covers, isOpaque(level, state, pos), Math.min(15, emission)));
         }
@@ -52,13 +56,42 @@ public final class Carriages {
         return map;
     }
 
-    static int emission(BlockAndTintGetter level, BlockState state, BlockPos pos) {
+    private static int emission(BlockAndTintGetter level, BlockState state, BlockPos pos, String name) {
+        int emission;
         try {
-            return state.getLightEmission(level, pos);
+            emission = state.getLightEmission(level, pos);
         } catch (RuntimeException e) {
             //A modded block that needs the real world
-            return state.getLightEmission();
+            emission = state.getLightEmission();
         }
+        if (emission == 0 && name.contains("copycat")) {
+            BlockEntity copycat = level.getBlockEntity(pos);
+            if (copycat != null) emission = materialEmission(copycat);
+        }
+        return emission;
+    }
+
+    //The brightest block a copycat imitates, read from its data. Copycats+ asks a store kept per world object for it,
+    // which knows nothing in a train's world: a lamp in a copycat gave no light on a train.
+    private static int materialEmission(BlockEntity copycat) {
+        CompoundTag data;
+        try {
+            data = copycat.saveWithoutMetadata();
+        } catch (RuntimeException e) {
+            return 0;
+        }
+        //One material, or one per part
+        int emission = emission(data.getCompound("Material"));
+        CompoundTag parts = data.getCompound("material_data");
+        for (String part : parts.getAllKeys()) {
+            emission = Math.max(emission, emission(parts.getCompound(part).getCompound("material")));
+        }
+        return emission;
+    }
+
+    private static int emission(CompoundTag material) {
+        if (material.isEmpty()) return 0;
+        return NbtUtils.readBlockState(BuiltInRegistries.BLOCK.asLookup(), material).getLightEmission();
     }
 
     static boolean isWindow(BlockState state) {

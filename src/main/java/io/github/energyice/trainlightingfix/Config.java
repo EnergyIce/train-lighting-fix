@@ -12,10 +12,6 @@ public final class Config extends ConfigBase {
 
     public final ConfigBool enabled = b(true, "enabled",
             "Lamps light a train's inside and windows only. Off: trains are lit as without this mod.");
-    public final ConfigBool litWindows = b(true, "litWindows",
-            "Windows of a lit carriage glow when seen from outside.");
-    public final ConfigInt windowBrightness = i(100, 10, 100, "windowBrightness",
-            "How bright those windows are, in percent of the light inside.");
 
     @Override
     public String getName() {
@@ -24,11 +20,6 @@ public final class Config extends ConfigBase {
 
     public static Config get() {
         return instance;
-    }
-
-    //How bright windows are, 0 when they don't glow
-    static float windows() {
-        return instance.litWindows.get() ? instance.windowBrightness.get() / 100f : 0;
     }
 
     static void register(ModLoadingContext context) {

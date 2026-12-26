@@ -12,7 +12,7 @@ import net.minecraftforge.fml.ModLoadingContext;
 
 //The config screen, and applying changes to the trains already there. Client only.
 final class ClientSettings {
-    private static String applied;
+    private static Boolean applied;
 
     private ClientSettings() {}
 
@@ -27,7 +27,7 @@ final class ClientSettings {
     private static void tick(TickEvent.ClientTickEvent event) {
         var level = Minecraft.getInstance().level;
         if (event.phase != TickEvent.Phase.END || level == null) return;
-        String now = Config.get().enabled.get() + " " + Config.windows();
+        Boolean now = Config.get().enabled.get();
         if (now.equals(applied)) return;
         applied = now;
         for (var entity : level.entitiesForRendering()) {
