@@ -6,6 +6,7 @@
   "client": [
     "ClientContraptionMixin",
     "ModelBlockRendererMixin",
+    "QuadLighterMixin",
     "VirtualRenderWorldMixin",
     "WrappedBlockAndTintGetterMixin"
   ],

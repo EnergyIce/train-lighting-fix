@@ -18,7 +18,6 @@ A spot is inside a carriage when the carriage has blocks above it, below it and 
 
 - A door moved by its own block entity (Create's sliding doors) has one light value for both sides, so it is dark from inside too.
 - Window frames that are part of a glass block light up with the glass.
-- Forge's experimental light pipeline (`forge-client.toml`) bypasses the mod's wall lighting.
 
 ## Building
 
