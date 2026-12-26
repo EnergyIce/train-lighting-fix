@@ -3,6 +3,7 @@ package io.github.energyice.trainlightingfix;
 import com.mojang.logging.LogUtils;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.level.BlockAndTintGetter;
+import net.minecraftforge.client.event.TextureStitchEvent;
 import net.minecraftforge.eventbus.api.IEventBus;
 import net.minecraftforge.fml.ModList;
 import net.minecraftforge.fml.ModLoadingContext;
@@ -24,6 +25,7 @@ public class TrainLightingFix {
     public TrainLightingFix() {
         IEventBus bus = FMLJavaModLoadingContext.get().getModEventBus();
         bus.addListener((FMLClientSetupEvent event) -> event.enqueueWork(TrainLightingFix::lightDistantTrains));
+        bus.addListener((TextureStitchEvent.Post event) -> Carriages.clearTextures());
         if (FMLEnvironment.dist.isClient()) ClientSettings.register(ModLoadingContext.get());
     }
 

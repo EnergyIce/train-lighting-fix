@@ -27,6 +27,7 @@ import net.minecraftforge.client.model.data.ModelData;
 import java.util.List;
 import java.util.Map;
 import java.util.TreeMap;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.regex.Pattern;
 import net.minecraftforge.registries.ForgeRegistries;
 
@@ -41,6 +42,8 @@ public final class Carriages {
 
     //Every side a model has quads for, null: the ones never culled
     private static final Direction[] SIDES = {null, Direction.DOWN, Direction.UP, Direction.NORTH, Direction.SOUTH, Direction.WEST, Direction.EAST};
+
+    private static final Map<BlockState, Set<TextureAtlasSprite>> TEXTURES = new ConcurrentHashMap<>();
 
     private Carriages() {}
 
@@ -72,7 +75,7 @@ public final class Carriages {
             cells.add(new LightMap.Cell(pos.getX(), pos.getY(), pos.getZ(), covers, isOpaque(level, state, pos), Math.min(15, emission), lampTextures));
         }
         LightMap map = new LightMap(cells);
-        LOGGER.info("Carriage of {} blocks, {} cells inside, lamps: {}", cells.size(), map.insideCells(), lamps);
+        LOGGER.debug("Carriage of {} blocks, {} cells inside, lamps: {}", cells.size(), map.insideCells(), lamps);
         return map;
     }
 
@@ -113,17 +116,25 @@ public final class Carriages {
     private static Set<TextureAtlasSprite> lampTextures(List<BlockState> materials) {
         if (materials.stream().allMatch(material -> material.getLightEmission() > 0)) return null;
         Set<TextureAtlasSprite> textures = new HashSet<>();
-        RandomSource random = RandomSource.create(0);
         for (BlockState material : materials) {
-            if (material.getLightEmission() == 0) continue;
-            var model = Minecraft.getInstance().getBlockRenderer().getBlockModel(material);
-            for (Direction side : SIDES) {
-                for (BakedQuad quad : model.getQuads(material, side, random, ModelData.EMPTY, null)) {
-                    textures.add(quad.getSprite());
-                }
-            }
+            if (material.getLightEmission() > 0) textures.addAll(TEXTURES.computeIfAbsent(material, Carriages::textures));
         }
         return textures;
+    }
+
+    private static Set<TextureAtlasSprite> textures(BlockState material) {
+        Set<TextureAtlasSprite> textures = new HashSet<>();
+        RandomSource random = RandomSource.create(0);
+        var model = Minecraft.getInstance().getBlockRenderer().getBlockModel(material);
+        for (Direction side : SIDES) {
+            for (BakedQuad quad : model.getQuads(material, side, random, ModelData.EMPTY, null)) textures.add(quad.getSprite());
+        }
+        return textures;
+    }
+
+    //On a resource reload the sprites are new ones
+    static void clearTextures() {
+        TEXTURES.clear();
     }
 
     static boolean isWindow(BlockState state) {
