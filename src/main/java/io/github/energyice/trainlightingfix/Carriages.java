@@ -19,6 +19,7 @@ import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.Set;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.block.model.BakedQuad;
 import net.minecraft.core.Direction;
 import net.minecraft.util.RandomSource;
@@ -62,7 +63,7 @@ public final class Carriages {
             }
             int emission = emission(level, state, pos);
             Set<ResourceLocation> lampTextures = null;
-            if (name.contains("copycat")) {
+            if (name.contains("copycat") || name.startsWith("framedblocks:")) {
                 List<BlockState> materials = materials(level, pos);
                 int brightest = materials.stream().mapToInt(BlockState::getLightEmission).max().orElse(0);
                 if (brightest > 0) {
@@ -87,7 +88,7 @@ public final class Carriages {
         }
     }
 
-    //The blocks a copycat imitates, one or one per part, read from its data. Copycats+ asks a store kept per world
+    //The blocks a copycat or framed block imitates, one or one per part, read from its data. Copycats+ asks a store kept per world
     // object for them, which knows nothing in a train's world: a lamp in a copycat gave no light on a train.
     private static List<BlockState> materials(BlockAndTintGetter level, BlockPos pos) {
         List<BlockState> materials = new ArrayList<>();
@@ -99,6 +100,15 @@ public final class Carriages {
         } catch (RuntimeException e) {
             return materials;
         }
+        if (data.contains("camo")) {
+            //Glowstone dust makes the whole framed block a lamp
+            if (data.getBoolean("glowing")) return materials;
+            //An empty part stays in the list as air: it is no lamp
+            for (String part : new String[]{"camo", "camo_two"}) {
+                if (data.contains(part)) materials.add(state(data.getCompound(part).getCompound("state")));
+            }
+            return materials;
+        }
         add(materials, data.getCompound("Material"));
         CompoundTag parts = data.getCompound("material_data");
         for (String part : parts.getAllKeys()) add(materials, parts.getCompound(part).getCompound("material"));
@@ -107,8 +117,12 @@ public final class Carriages {
 
     private static void add(List<BlockState> materials, CompoundTag material) {
         if (material.isEmpty()) return;
-        BlockState state = NbtUtils.readBlockState(BuiltInRegistries.BLOCK.asLookup(), material);
+        BlockState state = state(material);
         if (!state.isAir()) materials.add(state);
+    }
+
+    private static BlockState state(CompoundTag tag) {
+        return NbtUtils.readBlockState(BuiltInRegistries.BLOCK.asLookup(), tag);
     }
 
     //The textures of the materials that give light, null if all of them do
@@ -134,6 +148,30 @@ public final class Carriages {
     //By name: Copycats+ gives every quad of a copycat with several materials a sprite object of its own
     static ResourceLocation texture(BakedQuad quad) {
         return quad.getSprite().contents().name();
+    }
+
+    //Whether a lamp part of a block with several materials can be seen from outside, not only from inside the carriage
+    static boolean lampShowsOutside(BlockAndTintGetter level, LightMap map, BlockPos pos) {
+        BlockState state = level.getBlockState(pos);
+        BlockEntity blockEntity = level.getBlockEntity(pos);
+        var model = Minecraft.getInstance().getBlockRenderer().getBlockModel(state);
+        RandomSource random = RandomSource.create(0);
+        try {
+            ModelData data = model.getModelData(level, pos, state, blockEntity == null ? ModelData.EMPTY : blockEntity.getModelData());
+            for (RenderType layer : model.getRenderTypes(state, random, data)) {
+                for (Direction side : SIDES) {
+                    for (BakedQuad quad : model.getQuads(state, side, random, data, layer)) {
+                        Direction face = quad.getDirection();
+                        if (map.lampOutside(pos.getX(), pos.getY(), pos.getZ(), face.getStepX(), face.getStepY(), face.getStepZ(),
+                                texture(quad))) return true;
+                    }
+                }
+            }
+        } catch (RuntimeException e) {
+            //A modded model that needs the real world
+            return true;
+        }
+        return false;
     }
 
     //A resource reload can change the models

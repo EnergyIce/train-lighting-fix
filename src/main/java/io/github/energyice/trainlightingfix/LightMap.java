@@ -11,7 +11,7 @@ import java.util.Set;
 // outside is dark, whatever gets through windows and gaps in the game.
 public final class LightMap {
     //covers: has a shape, so it closes the carriage off. opaque: a full block light doesn't pass. emission: 0-15.
-    //lampTextures: for a block only partly a lamp (copycat parts), the textures of the lamp parts, else null
+    //lampTextures: for a block only partly a lamp (copycat or framed block parts), the textures of the lamp parts, else null
     public record Cell(int x, int y, int z, boolean covers, boolean opaque, int emission, Set<?> lampTextures) {
         public Cell(int x, int y, int z, boolean covers, boolean opaque, int emission) {
             this(x, y, z, covers, opaque, emission, null);
@@ -21,7 +21,7 @@ public final class LightMap {
     private static final int[][] SIDES = {{1, 0, 0}, {-1, 0, 0}, {0, 1, 0}, {0, -1, 0}, {0, 0, 1}, {0, 0, -1}};
 
     private final int[] min = new int[3], size = new int[3];
-    private final boolean[] inside;
+    private final boolean[] inside, covered;
     private final byte[] light, emission;
     private final Map<Integer, Set<?>> lampTextures = new HashMap<>();
 
@@ -40,6 +40,7 @@ public final class LightMap {
             size[i] = cells.isEmpty() ? 0 : max[i] - low[i] + 1;
         }
         inside = new boolean[size[0] * size[1] * size[2]];
+        covered = new boolean[inside.length];
         light = new byte[inside.length];
         emission = new byte[inside.length];
 
@@ -52,6 +53,7 @@ public final class LightMap {
             int[] at = {cell.x, cell.y, cell.z};
             if (cell.opaque) opaque[index(cell.x, cell.y, cell.z)] = true;
             if (!cell.covers) continue;
+            covered[index(cell.x, cell.y, cell.z)] = true;
             extend(columns, key(cell.x, cell.z), cell.y);
             extend(rows, key(cell.y, at[along]), at[across]);
         }
@@ -126,6 +128,18 @@ public final class LightMap {
     //The light the block in a cell gives off
     public int emission(int x, int y, int z) {
         return contains(x, y, z) ? emission[index(x, y, z)] : 0;
+    }
+
+    //Whether only some parts of the block in a cell are lamps
+    public boolean partlyLamp(int x, int y, int z) {
+        return contains(x, y, z) && lampTextures.containsKey(index(x, y, z));
+    }
+
+    //Whether a quad of a partly lamp block is lamp and faces away from the carriage: not its inside, not a block beside it
+    public boolean lampOutside(int x, int y, int z, int dx, int dy, int dz, Object texture) {
+        if (!partlyLamp(x, y, z) || !lampTextures.get(index(x, y, z)).contains(texture)) return false;
+        int nx = x + dx, ny = y + dy, nz = z + dz;
+        return !inside(nx, ny, nz) && !(contains(nx, ny, nz) && covered[index(nx, ny, nz)]);
     }
 
     //What a window shows: the brightest light inside next to it

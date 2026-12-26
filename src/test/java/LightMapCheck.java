@@ -34,6 +34,17 @@ public class LightMapCheck {
         LightMap parts = new LightMap(List.of(new LightMap.Cell(0, 0, 0, true, false, 15, java.util.Set.of("lamp"))));
         check(parts.quad(0, 0, 0, 0, 0, 1, 200, false, "lamp") == 240, "lamp part glows");
         check(parts.quad(0, 0, 0, 0, 0, 1, 200, false, "concrete") == 0, "other part stays dark");
+        //A roof block, lamp below and concrete above, and a headlight in the front wall
+        cells.removeIf(cell -> cell.x() == 4 && cell.y() == 4 && cell.z() == 2 || cell.x() == 0 && cell.y() == 2 && cell.z() == 2);
+        cells.add(new LightMap.Cell(4, 4, 2, true, false, 15, java.util.Set.of("lamp")));
+        cells.add(new LightMap.Cell(0, 2, 2, true, false, 15, java.util.Set.of("lamp")));
+        LightMap mixed = new LightMap(cells);
+        check(mixed.quad(4, 4, 2, 0, 1, 0, 240, false, "concrete") == 0, "roof over a ceiling lamp dark");
+        check(mixed.quad(4, 4, 2, 0, -1, 0, 0, false, "lamp") == 240, "ceiling lamp bright");
+        check(!mixed.lampOutside(4, 4, 2, 0, -1, 0, "lamp"), "ceiling lamp faces the inside");
+        check(!mixed.lampOutside(4, 4, 2, 1, 0, 0, "lamp"), "ceiling lamp hidden by the next roof block");
+        check(!mixed.lampOutside(4, 4, 2, 0, 1, 0, "concrete"), "the roof is no lamp");
+        check(mixed.lampOutside(0, 2, 2, -1, 0, 0, "lamp"), "headlight shows outside");
         System.out.println("LightMap ok");
     }
 
