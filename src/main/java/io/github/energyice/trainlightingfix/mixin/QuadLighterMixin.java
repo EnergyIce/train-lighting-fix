@@ -37,7 +37,7 @@ public abstract class QuadLighterMixin {
         LightMap map = view.trainLight();
         if (map == null) return;
         for (int i = 0; i < lightmap.length; i++) {
-            lightmap[i] = LitView.quad(map, level, state, pos, quad.getDirection(), lightmap[i]);
+            lightmap[i] = LitView.quad(map, level, state, pos, quad, lightmap[i]);
         }
     }
 }

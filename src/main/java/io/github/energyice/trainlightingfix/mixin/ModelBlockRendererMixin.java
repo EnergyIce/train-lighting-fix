@@ -44,6 +44,6 @@ public abstract class ModelBlockRendererMixin {
     private static int trainlightingfix$light(int light, BlockAndTintGetter level, BlockState state, BlockPos pos, BakedQuad quad) {
         if (!(level instanceof LitView view)) return light;
         LightMap map = view.trainLight();
-        return map == null ? light : LitView.quad(map, level, state, pos, quad.getDirection(), light);
+        return map == null ? light : LitView.quad(map, level, state, pos, quad, light);
     }
 }

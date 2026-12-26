@@ -16,6 +16,14 @@ import net.minecraftforge.common.Tags;
 import org.slf4j.Logger;
 
 import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.Set;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.block.model.BakedQuad;
+import net.minecraft.client.renderer.texture.TextureAtlasSprite;
+import net.minecraft.core.Direction;
+import net.minecraft.util.RandomSource;
+import net.minecraftforge.client.model.data.ModelData;
 import java.util.List;
 import java.util.Map;
 import java.util.TreeMap;
@@ -30,6 +38,9 @@ public final class Carriages {
             BlockTags.create(new ResourceLocation("trainlightingfix", "windows"));
 
     private static final Pattern LAMP = Pattern.compile("lamp|light_|_light|lantern|illumin");
+
+    //Every side a model has quads for, null: the ones never culled
+    private static final Direction[] SIDES = {null, Direction.DOWN, Direction.UP, Direction.NORTH, Direction.SOUTH, Direction.WEST, Direction.EAST};
 
     private Carriages() {}
 
@@ -47,51 +58,72 @@ public final class Carriages {
                 //A modded shape that needs the real world
                 covers = !state.isAir();
             }
-            int emission = emission(level, state, pos, name);
+            int emission = emission(level, state, pos);
+            Set<TextureAtlasSprite> lampTextures = null;
+            if (name.contains("copycat")) {
+                List<BlockState> materials = materials(level, pos);
+                int brightest = materials.stream().mapToInt(BlockState::getLightEmission).max().orElse(0);
+                if (brightest > 0) {
+                    emission = brightest;
+                    lampTextures = lampTextures(materials);
+                }
+            }
             if (emission > 0 || LAMP.matcher(name).find()) lamps.merge(name + " at " + emission, 1, Integer::sum);
-            cells.add(new LightMap.Cell(pos.getX(), pos.getY(), pos.getZ(), covers, isOpaque(level, state, pos), Math.min(15, emission)));
+            cells.add(new LightMap.Cell(pos.getX(), pos.getY(), pos.getZ(), covers, isOpaque(level, state, pos), Math.min(15, emission), lampTextures));
         }
         LightMap map = new LightMap(cells);
         LOGGER.info("Carriage of {} blocks, {} cells inside, lamps: {}", cells.size(), map.insideCells(), lamps);
         return map;
     }
 
-    private static int emission(BlockAndTintGetter level, BlockState state, BlockPos pos, String name) {
-        int emission;
+    private static int emission(BlockAndTintGetter level, BlockState state, BlockPos pos) {
         try {
-            emission = state.getLightEmission(level, pos);
+            return state.getLightEmission(level, pos);
         } catch (RuntimeException e) {
             //A modded block that needs the real world
-            emission = state.getLightEmission();
+            return state.getLightEmission();
         }
-        if (emission == 0 && name.contains("copycat")) {
-            BlockEntity copycat = level.getBlockEntity(pos);
-            if (copycat != null) emission = materialEmission(copycat);
-        }
-        return emission;
     }
 
-    //The brightest block a copycat imitates, read from its data. Copycats+ asks a store kept per world object for it,
-    // which knows nothing in a train's world: a lamp in a copycat gave no light on a train.
-    private static int materialEmission(BlockEntity copycat) {
+    //The blocks a copycat imitates, one or one per part, read from its data. Copycats+ asks a store kept per world
+    // object for them, which knows nothing in a train's world: a lamp in a copycat gave no light on a train.
+    private static List<BlockState> materials(BlockAndTintGetter level, BlockPos pos) {
+        List<BlockState> materials = new ArrayList<>();
+        BlockEntity copycat = level.getBlockEntity(pos);
+        if (copycat == null) return materials;
         CompoundTag data;
         try {
             data = copycat.saveWithoutMetadata();
         } catch (RuntimeException e) {
-            return 0;
+            return materials;
         }
-        //One material, or one per part
-        int emission = emission(data.getCompound("Material"));
+        add(materials, data.getCompound("Material"));
         CompoundTag parts = data.getCompound("material_data");
-        for (String part : parts.getAllKeys()) {
-            emission = Math.max(emission, emission(parts.getCompound(part).getCompound("material")));
-        }
-        return emission;
+        for (String part : parts.getAllKeys()) add(materials, parts.getCompound(part).getCompound("material"));
+        return materials;
     }
 
-    private static int emission(CompoundTag material) {
-        if (material.isEmpty()) return 0;
-        return NbtUtils.readBlockState(BuiltInRegistries.BLOCK.asLookup(), material).getLightEmission();
+    private static void add(List<BlockState> materials, CompoundTag material) {
+        if (material.isEmpty()) return;
+        BlockState state = NbtUtils.readBlockState(BuiltInRegistries.BLOCK.asLookup(), material);
+        if (!state.isAir()) materials.add(state);
+    }
+
+    //The textures of the materials that give light, null if all of them do
+    private static Set<TextureAtlasSprite> lampTextures(List<BlockState> materials) {
+        if (materials.stream().allMatch(material -> material.getLightEmission() > 0)) return null;
+        Set<TextureAtlasSprite> textures = new HashSet<>();
+        RandomSource random = RandomSource.create(0);
+        for (BlockState material : materials) {
+            if (material.getLightEmission() == 0) continue;
+            var model = Minecraft.getInstance().getBlockRenderer().getBlockModel(material);
+            for (Direction side : SIDES) {
+                for (BakedQuad quad : model.getQuads(material, side, random, ModelData.EMPTY, null)) {
+                    textures.add(quad.getSprite());
+                }
+            }
+        }
+        return textures;
     }
 
     static boolean isWindow(BlockState state) {

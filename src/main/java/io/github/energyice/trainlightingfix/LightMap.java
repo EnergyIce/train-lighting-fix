@@ -4,19 +4,26 @@ import java.util.ArrayDeque;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 //The block light of one carriage, in its own block coordinates. Lamps light the inside of the carriage and nothing
 // else: a cell is inside when the carriage has something above it, below it and on both sides of it. Everything
 // outside is dark, whatever gets through windows and gaps in the game.
 public final class LightMap {
     //covers: has a shape, so it closes the carriage off. opaque: a full block light doesn't pass. emission: 0-15.
-    public record Cell(int x, int y, int z, boolean covers, boolean opaque, int emission) {}
+    //lampTextures: for a block only partly a lamp (copycat parts), the textures of the lamp parts, else null
+    public record Cell(int x, int y, int z, boolean covers, boolean opaque, int emission, Set<?> lampTextures) {
+        public Cell(int x, int y, int z, boolean covers, boolean opaque, int emission) {
+            this(x, y, z, covers, opaque, emission, null);
+        }
+    }
 
     private static final int[][] SIDES = {{1, 0, 0}, {-1, 0, 0}, {0, 1, 0}, {0, -1, 0}, {0, 0, 1}, {0, 0, -1}};
 
     private final int[] min = new int[3], size = new int[3];
     private final boolean[] inside;
     private final byte[] light, emission;
+    private final Map<Integer, Set<?>> lampTextures = new HashMap<>();
 
     public LightMap(List<Cell> cells) {
         int[] max = {Integer.MIN_VALUE, Integer.MIN_VALUE, Integer.MIN_VALUE};
@@ -66,6 +73,7 @@ public final class LightMap {
             if (cell.emission <= 0) continue;
             light[index(cell.x, cell.y, cell.z)] = (byte) cell.emission;
             emission[index(cell.x, cell.y, cell.z)] = (byte) cell.emission;
+            if (cell.lampTextures != null) lampTextures.put(index(cell.x, cell.y, cell.z), cell.lampTextures);
             queues[cell.emission].add(new int[]{cell.x, cell.y, cell.z});
         }
         for (int level = 15; level > 1; level--) {
@@ -132,9 +140,12 @@ public final class LightMap {
     }
 
     //Block light (0-240) of a quad of the block at x, y, z facing dx, dy, dz. baked: what the game worked out.
-    public int quad(int x, int y, int z, int dx, int dy, int dz, int baked, boolean opaque) {
+    public int quad(int x, int y, int z, int dx, int dy, int dz, int baked, boolean opaque, Object texture) {
         int own = emission(x, y, z);
-        if (own > 0) return Math.max(baked, own * 16);
+        if (own > 0) {
+            Set<?> lamps = lampTextures.get(index(x, y, z));
+            if (lamps == null || lamps.contains(texture)) return Math.max(baked, own * 16);
+        }
         if (inside(x + dx, y + dy, z + dz)) {
             //Full blocks keep the smooth shading, thin ones are lit from their own dark cell, so from the one they face
             return opaque ? baked : Math.max(baked, light(x + dx, y + dy, z + dz) * 16);

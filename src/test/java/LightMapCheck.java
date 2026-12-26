@@ -24,12 +24,16 @@ public class LightMapCheck {
         check(map.light(4, 2, 2) == 14, "lamp lights the inside");
         check(map.light(4, 2, -1) == 0, "nothing gets through the window");
         //Outer wall, facing out
-        check(map.quad(3, 2, 0, 0, 0, -1, 200, true) == 0, "outer wall dark");
+        check(map.quad(3, 2, 0, 0, 0, -1, 200, true, null) == 0, "outer wall dark");
         //Same wall from inside
-        check(map.quad(3, 2, 0, 0, 0, 1, 200, true) == 200, "inner wall lit");
-        check(map.quad(4, 2, 5, 0, 0, -1, 0, false) == 224, "outside lamp bright");
+        check(map.quad(3, 2, 0, 0, 0, 1, 200, true, null) == 200, "inner wall lit");
+        check(map.quad(4, 2, 5, 0, 0, -1, 0, false, null) == 224, "outside lamp bright");
         //The wall next to the outside lamp
-        check(map.quad(4, 2, 4, 0, 0, 1, 200, true) == 0, "outside lamp lights no wall");
+        check(map.quad(4, 2, 4, 0, 0, 1, 200, true, null) == 0, "outside lamp lights no wall");
+        //A block of two copycat parts, only one of them a lamp
+        LightMap parts = new LightMap(List.of(new LightMap.Cell(0, 0, 0, true, false, 15, java.util.Set.of("lamp"))));
+        check(parts.quad(0, 0, 0, 0, 0, 1, 200, false, "lamp") == 240, "lamp part glows");
+        check(parts.quad(0, 0, 0, 0, 0, 1, 200, false, "concrete") == 0, "other part stays dark");
         System.out.println("LightMap ok");
     }
 
