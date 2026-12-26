@@ -14,7 +14,7 @@ public interface LitView {
     static int quad(LightMap map, BlockAndTintGetter level, BlockState state, BlockPos pos, BakedQuad quad, int packed) {
         Direction face = quad.getDirection();
         int block = map.quad(pos.getX(), pos.getY(), pos.getZ(), face.getStepX(), face.getStepY(), face.getStepZ(),
-                packed & 0xFFFF, Carriages.isOpaque(level, state, pos), quad.getSprite());
+                packed & 0xFFFF, Carriages.isOpaque(level, state, pos), Carriages.texture(quad));
         return packed & 0xFFFF0000 | block;
     }
 }

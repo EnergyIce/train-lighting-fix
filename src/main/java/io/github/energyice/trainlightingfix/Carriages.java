@@ -20,7 +20,6 @@ import java.util.HashSet;
 import java.util.Set;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.block.model.BakedQuad;
-import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.core.Direction;
 import net.minecraft.util.RandomSource;
 import net.minecraftforge.client.model.data.ModelData;
@@ -43,7 +42,7 @@ public final class Carriages {
     //Every side a model has quads for, null: the ones never culled
     private static final Direction[] SIDES = {null, Direction.DOWN, Direction.UP, Direction.NORTH, Direction.SOUTH, Direction.WEST, Direction.EAST};
 
-    private static final Map<BlockState, Set<TextureAtlasSprite>> TEXTURES = new ConcurrentHashMap<>();
+    private static final Map<BlockState, Set<ResourceLocation>> TEXTURES = new ConcurrentHashMap<>();
 
     private Carriages() {}
 
@@ -62,7 +61,7 @@ public final class Carriages {
                 covers = !state.isAir();
             }
             int emission = emission(level, state, pos);
-            Set<TextureAtlasSprite> lampTextures = null;
+            Set<ResourceLocation> lampTextures = null;
             if (name.contains("copycat")) {
                 List<BlockState> materials = materials(level, pos);
                 int brightest = materials.stream().mapToInt(BlockState::getLightEmission).max().orElse(0);
@@ -113,26 +112,31 @@ public final class Carriages {
     }
 
     //The textures of the materials that give light, null if all of them do
-    private static Set<TextureAtlasSprite> lampTextures(List<BlockState> materials) {
+    private static Set<ResourceLocation> lampTextures(List<BlockState> materials) {
         if (materials.stream().allMatch(material -> material.getLightEmission() > 0)) return null;
-        Set<TextureAtlasSprite> textures = new HashSet<>();
+        Set<ResourceLocation> textures = new HashSet<>();
         for (BlockState material : materials) {
             if (material.getLightEmission() > 0) textures.addAll(TEXTURES.computeIfAbsent(material, Carriages::textures));
         }
         return textures;
     }
 
-    private static Set<TextureAtlasSprite> textures(BlockState material) {
-        Set<TextureAtlasSprite> textures = new HashSet<>();
+    private static Set<ResourceLocation> textures(BlockState material) {
+        Set<ResourceLocation> textures = new HashSet<>();
         RandomSource random = RandomSource.create(0);
         var model = Minecraft.getInstance().getBlockRenderer().getBlockModel(material);
         for (Direction side : SIDES) {
-            for (BakedQuad quad : model.getQuads(material, side, random, ModelData.EMPTY, null)) textures.add(quad.getSprite());
+            for (BakedQuad quad : model.getQuads(material, side, random, ModelData.EMPTY, null)) textures.add(texture(quad));
         }
         return textures;
     }
 
-    //On a resource reload the sprites are new ones
+    //By name: Copycats+ gives every quad of a copycat with several materials a sprite object of its own
+    static ResourceLocation texture(BakedQuad quad) {
+        return quad.getSprite().contents().name();
+    }
+
+    //A resource reload can change the models
     static void clearTextures() {
         TEXTURES.clear();
     }
