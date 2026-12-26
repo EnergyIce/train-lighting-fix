@@ -6,6 +6,7 @@ license = "MIT"
 modId = "trainlightingfix"
 version = "${file.jarVersion}"
 displayName = "Create: Train Lighting Fix"
+logoFile = "icon.png"
 authors = "EnergyIce"
 # Client only, works on any server
 displayTest = "IGNORE_ALL_VERSION"
