@@ -5,6 +5,7 @@ import com.simibubi.create.content.contraptions.render.ClientContraption;
 import com.simibubi.create.content.trains.entity.CarriageContraption;
 import com.simibubi.create.foundation.virtualWorld.VirtualRenderWorld;
 import io.github.energyice.trainlightingfix.Carriages;
+import io.github.energyice.trainlightingfix.Config;
 import io.github.energyice.trainlightingfix.TrainWorld;
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
@@ -40,6 +41,10 @@ public abstract class ClientContraptionMixin {
         if (renderLevel == null || !(contraption instanceof CarriageContraption)) return;
         VirtualRenderWorld world = renderLevel;
         Contraption carriage = contraption;
+        if (!Config.get().enabled.get()) {
+            ((TrainWorld) world).trainlightingfix$light(null);
+            return;
+        }
         ((TrainWorld) world).trainlightingfix$light(() -> Carriages.lightMap(world, carriage.getBlocks().keySet()));
     }
 }

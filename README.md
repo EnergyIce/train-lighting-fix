@@ -6,6 +6,10 @@ A Forge 1.20.1 client mod for Create 6.0.8. Lamps inside a train light its insid
 - Works on loaded trains. With [Create: Distant Trains](https://github.com/EnergyIce/distant-trains) installed, also on the trains it draws far away. Neither mod needs the other.
 - Only changes the light values of the train's blocks, no shaders of its own, so shader packs keep working.
 
+## Settings
+
+The Config button in the mod list opens them in Create's style: on or off, lit windows, and how bright those windows are. Changes apply right away.
+
 ## What counts as what
 
 A spot is inside a carriage when the carriage has blocks above it, below it and on both sides of it. Windows are glass blocks, glass panes, see-through blocks that sound like glass, and anything in the `trainlightingfix:windows` block tag (in singleplayer, or from a datapack on the server: block tags come from the server).

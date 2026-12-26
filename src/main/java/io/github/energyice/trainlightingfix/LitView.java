@@ -12,7 +12,7 @@ public interface LitView {
     //The packed light of a quad, sky light as it was
     static int quad(LightMap map, BlockAndTintGetter level, BlockState state, BlockPos pos, Direction face, int packed) {
         int block = map.quad(pos.getX(), pos.getY(), pos.getZ(), face.getStepX(), face.getStepY(), face.getStepZ(),
-                packed & 0xFFFF, Carriages.emission(level, state, pos), Carriages.isWindow(state), Carriages.isOpaque(level, state, pos));
+                packed & 0xFFFF, Carriages.emission(level, state, pos), Carriages.isWindow(state) ? Config.windows() : 0, Carriages.isOpaque(level, state, pos));
         return packed & 0xFFFF0000 | block;
     }
 }

@@ -124,12 +124,13 @@ public final class LightMap {
         return brightest;
     }
 
+    //window: how bright this block glows as a window, 0 if it isn't one.
     //Block light (0-240) of a quad of the block at x, y, z facing dx, dy, dz. baked: what the game worked out.
-    public int quad(int x, int y, int z, int dx, int dy, int dz, int baked, int emission, boolean window, boolean opaque) {
+    public int quad(int x, int y, int z, int dx, int dy, int dz, int baked, int emission, float window, boolean opaque) {
         if (emission > 0) return Math.max(baked, emission * 16);
-        if (window) {
+        if (window > 0) {
             int behind = behind(x, y, z);
-            if (behind > 0) return behind * 16;
+            if (behind > 0) return Math.round(behind * 16 * window);
         }
         if (inside(x + dx, y + dy, z + dz)) {
             //Full blocks keep the smooth shading, thin ones are lit from their own dark cell, so from the one they face

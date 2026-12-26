@@ -5,9 +5,11 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.world.level.BlockAndTintGetter;
 import net.minecraftforge.eventbus.api.IEventBus;
 import net.minecraftforge.fml.ModList;
+import net.minecraftforge.fml.ModLoadingContext;
 import net.minecraftforge.fml.common.Mod;
 import net.minecraftforge.fml.event.lifecycle.FMLClientSetupEvent;
 import net.minecraftforge.fml.javafmlmod.FMLJavaModLoadingContext;
+import net.minecraftforge.fml.loading.FMLEnvironment;
 import org.slf4j.Logger;
 
 import java.util.Set;
@@ -22,12 +24,14 @@ public class TrainLightingFix {
     public TrainLightingFix() {
         IEventBus bus = FMLJavaModLoadingContext.get().getModEventBus();
         bus.addListener((FMLClientSetupEvent event) -> event.enqueueWork(TrainLightingFix::lightDistantTrains));
+        if (FMLEnvironment.dist.isClient()) ClientSettings.register(ModLoadingContext.get());
     }
 
     private static void lightDistantTrains() {
         if (!ModList.get().isLoaded("distanttrains")) return;
         BiFunction<BlockAndTintGetter, Set<BlockPos>, BlockAndTintGetter> provider =
-                (level, positions) -> new LitLevel(level, Carriages.lightMap(level, positions));
+                (level, positions) -> Config.get().enabled.get()
+                        ? new LitLevel(level, Carriages.lightMap(level, positions)) : level;
         try {
             Class.forName("io.github.energyice.distanttrains.CarriageLighting").getField("provider").set(null, provider);
         } catch (ReflectiveOperationException e) {

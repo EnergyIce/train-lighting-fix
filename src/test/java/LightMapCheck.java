@@ -24,13 +24,14 @@ public class LightMapCheck {
         check(map.light(4, 2, 2) == 14, "lamp lights the inside");
         check(map.light(4, 2, -1) == 0, "nothing gets through the window");
         //Outer wall, facing out
-        check(map.quad(3, 2, 0, 0, 0, -1, 200, 0, false, true) == 0, "outer wall dark");
+        check(map.quad(3, 2, 0, 0, 0, -1, 200, 0, 0, true) == 0, "outer wall dark");
         //Same wall from inside
-        check(map.quad(3, 2, 0, 0, 0, 1, 200, 0, false, true) == 200, "inner wall lit");
-        check(map.quad(4, 2, 0, 0, 0, -1, 0, 0, true, false) > 0, "window lit from outside");
-        check(map.quad(4, 2, 5, 0, 0, -1, 0, 14, false, false) == 224, "outside lamp bright");
+        check(map.quad(3, 2, 0, 0, 0, 1, 200, 0, 0, true) == 200, "inner wall lit");
+        check(map.quad(4, 2, 0, 0, 0, -1, 0, 0, 1, false) > 0, "window lit from outside");
+        check(map.quad(4, 2, 0, 0, 0, -1, 0, 0, 0.5f, false) < map.quad(4, 2, 0, 0, 0, -1, 0, 0, 1, false), "dimmer windows");
+        check(map.quad(4, 2, 5, 0, 0, -1, 0, 14, 0, false) == 224, "outside lamp bright");
         //The wall next to the outside lamp
-        check(map.quad(4, 2, 4, 0, 0, 1, 200, 0, false, true) == 0, "outside lamp lights no wall");
+        check(map.quad(4, 2, 4, 0, 0, 1, 200, 0, 0, true) == 0, "outside lamp lights no wall");
         System.out.println("LightMap ok");
     }
 
